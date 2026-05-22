@@ -1,0 +1,43 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Sync files to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          source: "docker-compose.prod.yml,nginx/,grafana/"
+          target: "~/vendora-infra"
+
+      - name: Deploy
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          script: |
+            cd ~/vendora-infra
+
+            # Yeni imajları çek
+            docker compose -f docker-compose.prod.yml pull
+
+            # Servisleri güncelle (çalışanları kesintisiz günceller)
+            docker compose -f docker-compose.prod.yml up -d --remove-orphans
+
+            # nginx config değiştiyse reload et (restart değil)
+            docker exec vendora_nginx nginx -t && docker exec vendora_nginx nginx -s reload
+
+            # Grafana provisioning değiştiyse recreate et
+            docker compose -f docker-compose.prod.yml up -d --force-recreate grafana

@@ -1,0 +1,12 @@
+# Gizli bilgiler — asla commit'leme
+.env
+.env.*
+!.env.example
+
+# Sunucu runtime dizinleri — git'e girmez, sunucuda otomatik oluşur
+certbot/
+uploads/
+
+# OS
+.DS_Store
+Thumbs.db

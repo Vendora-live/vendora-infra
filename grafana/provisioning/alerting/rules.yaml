@@ -1,0 +1,282 @@
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: vendora-critical-alerts
+    folder: Vendora Alerts
+    interval: 1m
+    rules:
+
+      # --- 1. Backend ERROR Spike ---
+      - uid: rule-backend-error-spike
+        title: "Backend Error Spike"
+        condition: C
+        data:
+          - refId: A
+            queryType: range
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: loki_ds
+            model:
+              datasource:
+                type: loki
+                uid: loki_ds
+              expr: 'sum(count_over_time({service=~"vendora-backend.*"} |= "ERROR" [5m]))'
+              instant: false
+              range: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: reduce
+              refId: B
+              expression: A
+              reducer: last
+              datasource:
+                type: __expr__
+                uid: __expr__
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              refId: C
+              expression: B
+              conditions:
+                - evaluator:
+                    params: [10]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [B]
+              datasource:
+                type: __expr__
+                uid: __expr__
+        noDataState: OK
+        execErrState: Error
+        for: 2m
+        annotations:
+          summary: "Son 5 dakikada {{ $values.B.Value | humanize }} ERROR logu"
+          description: "Backend servisinde hata oranı eşiği aştı. Loki'de {service=~\"vendora-backend.*\"} |= \"ERROR\" sorgusunu incele."
+        labels:
+          severity: critical
+
+      # --- 2. Security Event (Geçersiz JWT) ---
+      - uid: rule-security-event
+        title: "Security Event Detected"
+        condition: C
+        data:
+          - refId: A
+            queryType: range
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: loki_ds
+            model:
+              datasource:
+                type: loki
+                uid: loki_ds
+              expr: 'sum(count_over_time({service=~"vendora-backend.*"} |= "[Security]" [5m]))'
+              instant: false
+              range: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: reduce
+              refId: B
+              expression: A
+              reducer: last
+              datasource:
+                type: __expr__
+                uid: __expr__
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              refId: C
+              expression: B
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [B]
+              datasource:
+                type: __expr__
+                uid: __expr__
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        annotations:
+          summary: "Geçersiz JWT denemesi tespit edildi ({{ $values.B.Value | humanize }} kez)"
+          description: "Birisi geçersiz/manipüle edilmiş token kullanmaya çalışıyor. Loki'de {service=~\"vendora-backend.*\"} |= \"[Security]\" sorgusunu incele."
+        labels:
+          severity: critical
+
+      # --- 3. RateLimit Attack ---
+      - uid: rule-ratelimit-attack
+        title: "Rate Limit Attack"
+        condition: C
+        data:
+          - refId: A
+            queryType: range
+            relativeTimeRange:
+              from: 120
+              to: 0
+            datasourceUid: loki_ds
+            model:
+              datasource:
+                type: loki
+                uid: loki_ds
+              expr: 'sum(count_over_time({service=~"vendora-backend.*"} |= "[RateLimit]" [2m]))'
+              instant: false
+              range: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: reduce
+              refId: B
+              expression: A
+              reducer: last
+              datasource:
+                type: __expr__
+                uid: __expr__
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              refId: C
+              expression: B
+              conditions:
+                - evaluator:
+                    params: [15]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [B]
+              datasource:
+                type: __expr__
+                uid: __expr__
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        annotations:
+          summary: "2 dakikada {{ $values.B.Value | humanize }} rate limit engeli"
+          description: "Muhtemel brute-force saldırısı. Loki'de {service=~\"vendora-backend.*\"} |= \"[RateLimit]\" sorgusunu incele."
+        labels:
+          severity: warning
+
+      # --- 4. Nginx 5xx Errors ---
+      - uid: rule-nginx-5xx
+        title: "Nginx 5xx Error Spike"
+        condition: C
+        data:
+          - refId: A
+            queryType: range
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: loki_ds
+            model:
+              datasource:
+                type: loki
+                uid: loki_ds
+              expr: 'sum(count_over_time({service=~"vendora_nginx.*"} |~ " 5[0-9]{2} " [5m]))'
+              instant: false
+              range: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: reduce
+              refId: B
+              expression: A
+              reducer: last
+              datasource:
+                type: __expr__
+                uid: __expr__
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              refId: C
+              expression: B
+              conditions:
+                - evaluator:
+                    params: [5]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [B]
+              datasource:
+                type: __expr__
+                uid: __expr__
+        noDataState: OK
+        execErrState: Error
+        for: 2m
+        annotations:
+          summary: "Nginx 5xx hataları: {{ $values.B.Value | humanize }} adet / 5 dakika"
+          description: "Backend erişilemiyor ya da kritik hata üretiyor. Loki'de {service=~\"vendora_nginx.*\"} |~ \" 5[0-9]{2} \" sorgusunu incele."
+        labels:
+          severity: critical
+
+      # --- 5. Payment Processing Error ---
+      - uid: rule-payment-error
+        title: "Payment Processing Error"
+        condition: C
+        data:
+          - refId: A
+            queryType: range
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: loki_ds
+            model:
+              datasource:
+                type: loki
+                uid: loki_ds
+              expr: 'sum(count_over_time({service=~"vendora-backend.*"} |= "PaymentException" [10m]))'
+              instant: false
+              range: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: reduce
+              refId: B
+              expression: A
+              reducer: last
+              datasource:
+                type: __expr__
+                uid: __expr__
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              refId: C
+              expression: B
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [B]
+              datasource:
+                type: __expr__
+                uid: __expr__
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        annotations:
+          summary: "Ödeme işlemi hatası tespit edildi"
+          description: "Son 10 dakikada PaymentException fırlatıldı. Stripe dashboard ve Loki'de {service=~\"vendora-backend.*\"} |= \"PaymentException\" sorgusunu incele."
+        labels:
+          severity: critical
