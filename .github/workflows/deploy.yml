@@ -18,7 +18,7 @@ jobs:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
-          source: "docker-compose.prod.yml,nginx/,grafana/"
+          source: "docker-compose.yml,nginx/,grafana/"
           target: "~/vendora-infra"
 
       - name: Deploy
@@ -31,13 +31,13 @@ jobs:
             cd ~/vendora-infra
 
             # Yeni imajları çek
-            docker compose -f docker-compose.prod.yml pull
+            docker compose pull
 
             # Servisleri güncelle (çalışanları kesintisiz günceller)
-            docker compose -f docker-compose.prod.yml up -d --remove-orphans
+            docker compose up -d --remove-orphans
 
             # nginx config değiştiyse reload et (restart değil)
             docker exec vendora_nginx nginx -t && docker exec vendora_nginx nginx -s reload
 
             # Grafana provisioning değiştiyse recreate et
-            docker compose -f docker-compose.prod.yml up -d --force-recreate grafana
+            docker compose up -d --force-recreate grafana
