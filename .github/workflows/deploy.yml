@@ -19,7 +19,7 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           source: "docker-compose.yml,nginx/,grafana/"
-          target: "~/vendora-infra"
+          target: "~/vendora"
 
       - name: Deploy
         uses: appleboy/ssh-action@v1.0.3
@@ -28,7 +28,7 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           script: |
-            cd ~/vendora-infra
+            cd ~/vendora
 
             # Yeni imajları çek
             docker compose pull
