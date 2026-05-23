@@ -53,7 +53,7 @@ services:
       - GF_SMTP_HOST=smtp.resend.com:465
       - GF_SMTP_USER=resend
       - GF_SMTP_PASSWORD=${MAIL_API_KEY}
-      - GF_SMTP_FROM_ADDRESS=noreply@vendora.live
+      - GF_SMTP_FROM_ADDRESS=info@vendora.live
       - GF_SMTP_FROM_NAME=Vendora Alerts
     volumes:
       - grafana_data:/var/lib/grafana
