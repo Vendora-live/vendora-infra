@@ -1,8 +1,12 @@
 name: Deploy to Production
 
+# Manual only ("Run workflow" in the Actions tab) until Phase 6.
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
 jobs:
   deploy:
