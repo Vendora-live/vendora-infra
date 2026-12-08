@@ -1,8 +1,12 @@
 name: Deploy to Production
 
+# Manual only ("Run workflow" in the Actions tab) until Phase 6.
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -10,7 +14,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Sync files to server
         uses: appleboy/scp-action@v0.1.7
