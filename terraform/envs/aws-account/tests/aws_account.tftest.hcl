@@ -44,6 +44,10 @@ run "resource_group_queries_project_tag" {
     condition     = aws_resourcegroups_group.vendora.resource_query[0].type == "TAG_FILTERS_1_0"
     error_message = "Resource group must use TAG_FILTERS_1_0."
   }
+  assert {
+    condition     = can(regex("^[\\sa-zA-Z0-9_.-]*$", aws_resourcegroups_group.vendora.description))
+    error_message = "Resource group description may only contain letters, digits, spaces, '_', '.', '-' (AWS API pattern)."
+  }
 }
 
 run "modules_are_wired" {
