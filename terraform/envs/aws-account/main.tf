@@ -22,7 +22,7 @@ module "security_baseline" {
 # Console view of everything Vendora owns, selected by the Project tag.
 resource "aws_resourcegroups_group" "vendora" {
   name        = "vendora"
-  description = "All Vendora resources (Project=vendora)"
+  description = "All Vendora resources selected by the Project tag"
 
   resource_query {
     type = "TAG_FILTERS_1_0"
