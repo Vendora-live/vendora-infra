@@ -15,6 +15,14 @@ postgres:16-alpine · redis:7-alpine (AOF) · ai-agent (`ghcr.io/vendora-live/ve
 ## Logs (LogQL)
 `{service="vendora-backend-1"} |= "ERROR"` · `{service="vendora-backend-1"} |= "[Security]"` · `{service="vendora_nginx"}`
 
+## Terraform (AWS)
+- Layout: `terraform/bootstrap` (state bucket), `terraform/modules/{network,budget,security_baseline}`, `terraform/envs/aws-account` (account level: budget, security baseline, resource group; rarely destroyed), `terraform/envs/aws-prod` (Cloudflare ranges + network; destroyed on idle days). Tags/rules: `.tflint.hcl`, CI job `terraform`.
+- Apply order: `bootstrap` -> `aws-account` -> `aws-prod`. First `aws-account` apply: copy `envs/aws-account/first-run/imports.tf.example` to `imports.tf` (adopts the trail, its bucket and the analyzer a 2026-12-20 test run created), delete it after the apply. Never destroy `aws-account` casually: it holds the budget alarms and the CloudTrail audit log.
+- `terraform apply` / `destroy` are user-only; agents run only `init -backend=false`, `validate`, `test`, `fmt` (no `plan`).
+- Bootstrap first run: copy `terraform/bootstrap/first-run/backend_override.tf.example` to `backend_override.tf`, `init` + `apply`, delete the override, fill `backend.hcl`, then `init -backend-config=backend.hcl -migrate-state`, then rename local `terraform.tfstate` to `terraform.tfstate.pre-migration` (kept as a frozen copy, never read).
+- `envs/aws-prod` plan/apply need `CLOUDFLARE_API_TOKEN` in the environment (Windows user env var; never in files).
+- Tests, per directory: `terraform init -backend=false && terraform test`. Run them with no AWS credentials in the environment (test runs must use mock providers on every provider alias, `providers = { aws = aws, aws.us_east_1 = aws.us_east_1 }`, otherwise the real provider is used).
+
 ## Gotchas
 - Product images live in `./uploads/` on the host, mounted at `/app/uploads` in the backend.
 - Root `../docker-compose.yml` is a byte copy of this repo's compose file — edit here, the copy will be removed.

@@ -1,0 +1,12 @@
+# First-run bootstrap (chicken-and-egg: the state bucket does not exist yet).
+# 1. Copy this file to terraform/bootstrap/backend_override.tf
+# 2. terraform init            (uses local state; override replaces the s3 backend)
+# 3. terraform apply           (creates the state bucket)
+# 4. Delete backend_override.tf
+# 5. Copy backend.hcl.example to backend.hcl and fill in your account id
+# 6. terraform init -backend-config=backend.hcl -migrate-state   (answer "yes")
+# 7. Rename the local terraform.tfstate to terraform.tfstate.pre-migration
+#    (frozen copy, git-ignored; Terraform never reads it; the bucket keeps versions)
+terraform {
+  backend "local" {}
+}

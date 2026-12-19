@@ -1,0 +1,3 @@
+# Copy to backend.hcl (git-ignored) and replace the account id:
+#   terraform init -backend-config=backend.hcl
+bucket = "vendora-tfstate-<AWS_ACCOUNT_ID>"

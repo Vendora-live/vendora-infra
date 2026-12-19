@@ -18,3 +18,52 @@ jobs:
       - uses: actions/checkout@v7
       - name: Validate docker-compose.yml
         run: docker compose -f docker-compose.yml config --quiet
+
+  terraform:
+    name: Terraform (fmt, validate, test, tflint, trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.x
+      - name: terraform fmt
+        run: terraform fmt -check -recursive terraform
+      - name: init, validate, test
+        run: |
+          set -e
+          for dir in terraform/bootstrap terraform/modules/network terraform/modules/budget terraform/modules/security_baseline terraform/envs/aws-account terraform/envs/aws-prod; do
+            echo "::group::$dir"
+            terraform -chdir="$dir" init -backend=false -input=false -lockfile=readonly
+            # security_baseline needs an aliased provider that only a calling root
+            # supplies, so standalone validate fails; its `test` and the
+            # aws-account validate cover it.
+            if [ "$dir" != terraform/modules/security_baseline ]; then
+              terraform -chdir="$dir" validate
+            fi
+            terraform -chdir="$dir" test
+            echo "::endgroup::"
+          done
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+      - name: tflint
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        # Module tags (Component) are checked by the per-module runs with
+        # terraform/modules/.tflint.hcl. The four project tags (Project, Env,
+        # ManagedBy, Repo) come from each env's provider default_tags and are
+        # checked on the root stacks.
+        run: |
+          tflint --init --config="$GITHUB_WORKSPACE/.tflint.hcl"
+          tflint --chdir=terraform/bootstrap --config="$GITHUB_WORKSPACE/.tflint.hcl"
+          tflint --chdir=terraform/envs/aws-account --config="$GITHUB_WORKSPACE/.tflint.hcl" --call-module-type=all
+          tflint --chdir=terraform/envs/aws-prod --config="$GITHUB_WORKSPACE/.tflint.hcl" --call-module-type=all
+          tflint --chdir=terraform/modules/network --config="$GITHUB_WORKSPACE/terraform/modules/.tflint.hcl"
+          tflint --chdir=terraform/modules/budget --config="$GITHUB_WORKSPACE/terraform/modules/.tflint.hcl"
+          tflint --chdir=terraform/modules/security_baseline --config="$GITHUB_WORKSPACE/terraform/modules/.tflint.hcl"
+      - name: trivy config scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: terraform
+          severity: HIGH,CRITICAL
+          exit-code: '1'

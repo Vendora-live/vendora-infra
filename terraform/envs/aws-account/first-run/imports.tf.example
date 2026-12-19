@@ -1,0 +1,27 @@
+# One-time adoption (2026-12-20). Copy to envs/aws-account/imports.tf before the
+# first plan/apply, delete it after a successful apply (mock tests cannot import,
+# so it must not stay in the root). Reason: an early test run of modules/security_baseline
+# reached the real account and left these three resources behind. Importing them
+# lets the first apply take ownership (tags, settings) instead of failing with
+# "already exists".
+
+data "aws_caller_identity" "current" {}
+
+locals {
+  adopt_account_id = data.aws_caller_identity.current.account_id
+}
+
+import {
+  to = module.security_baseline.aws_s3_bucket.trail
+  id = "vendora-cloudtrail-${local.adopt_account_id}"
+}
+
+import {
+  to = module.security_baseline.aws_cloudtrail.vendora
+  id = "arn:aws:cloudtrail:eu-central-1:${local.adopt_account_id}:trail/vendora"
+}
+
+import {
+  to = module.security_baseline.aws_accessanalyzer_analyzer.this
+  id = "vendora-account"
+}
