@@ -1,0 +1,1 @@
+bucket = "vendora-tfstate-<AWS_ACCOUNT_ID>"
