@@ -1,0 +1,123 @@
+#!/bin/bash
+# cloud-init user_data for the "${role}" machine (Amazon Linux 2023). Rendered by Terraform.
+# Idempotent enough to re-run by hand. Secrets never touch this file: they are pulled from SSM at service start.
+set -euo pipefail
+exec > >(tee -a /var/log/vendora-bootstrap.log) 2>&1
+
+export AWS_DEFAULT_REGION="${region}"
+COMPOSE_VERSION="v5.8.1"
+COMPOSE_SHA256="cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359"
+
+# --- packages (AL2023 repositories are HTTPS; port 80 is closed) ---
+dnf install -y docker jq
+mkdir -p /etc/docker
+cat > /etc/docker/daemon.json <<'JSON'
+{ "log-driver": "json-file", "log-opts": { "max-size": "10m", "max-file": "5" } }
+JSON
+systemctl enable --now docker
+
+# --- docker compose plugin: pinned version + sha256 verification ---
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL -o /tmp/docker-compose "https://github.com/docker/compose/releases/download/$COMPOSE_VERSION/docker-compose-linux-x86_64"
+echo "$COMPOSE_SHA256  /tmp/docker-compose" | sha256sum -c -
+install -m 755 /tmp/docker-compose /usr/local/lib/docker/cli-plugins/docker-compose
+rm -f /tmp/docker-compose
+
+# --- 1 GB swap ---
+if ! swapon --show | grep -q /swapfile; then
+  [ -f /swapfile ] || { dd if=/dev/zero of=/swapfile bs=1M count=1024; chmod 600 /swapfile; mkswap /swapfile; }
+  swapon /swapfile
+  grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+# --- app directory + config from the ops bucket ---
+mkdir -p /opt/vendora/certs
+chmod 700 /opt/vendora/certs
+aws s3 cp --recursive "s3://${ops_bucket}/config/${role}/" /opt/vendora/
+%{ if role == "api" ~}
+install -m 644 /opt/vendora/cloudflare-origin-pull-ca.pem /opt/vendora/certs/cloudflare-origin-pull-ca.pem
+
+# uploads (containers run as uid 10001)
+mkdir -p /opt/vendora/uploads
+aws s3 sync "s3://${ops_bucket}/uploads/" /opt/vendora/uploads/
+chown -R 10001:10001 /opt/vendora/uploads
+chown 10001:10001 /opt/vendora/uploads
+%{ endif ~}
+
+# --- render secrets from SSM into /opt/vendora/.env (+ origin cert/key); root only, mode 600 ---
+cat > /usr/local/bin/vendora-render-env <<'SCRIPT'
+#!/bin/bash
+set -euo pipefail
+umask 077
+ROLE_PATH="/vendora/prod/${role}/"
+mkdir -p /opt/vendora/certs
+tmp=$(mktemp /opt/vendora/.env.XXXXXX)
+aws ssm get-parameters-by-path --region "${region}" --path "$ROLE_PATH" --with-decryption --output json \
+  | jq -r --arg p "$ROLE_PATH" '.Parameters[] | select((.Name | ltrimstr($p)) | test("^ORIGIN_") | not) | "\(.Name | ltrimstr($p))='"'"'\(.Value)'"'"'"' > "$tmp"
+%{ if role == "api" ~}
+aws ssm get-parameters-by-path --region "${region}" --path "$ROLE_PATH" --with-decryption --output json \
+  | jq -r --arg p "$ROLE_PATH" '.Parameters[] | select(.Name == ($p + "ORIGIN_CERT")) | .Value' > /opt/vendora/certs/origin.pem
+aws ssm get-parameters-by-path --region "${region}" --path "$ROLE_PATH" --with-decryption --output json \
+  | jq -r --arg p "$ROLE_PATH" '.Parameters[] | select(.Name == ($p + "ORIGIN_KEY")) | .Value' > /opt/vendora/certs/origin.key
+chmod 600 /opt/vendora/certs/origin.pem /opt/vendora/certs/origin.key
+%{ endif ~}
+chmod 600 "$tmp"
+mv "$tmp" /opt/vendora/.env
+SCRIPT
+chmod 700 /usr/local/bin/vendora-render-env
+chown root:root /usr/local/bin/vendora-render-env
+
+# --- main service ---
+cat > /etc/systemd/system/vendora.service <<'UNIT'
+[Unit]
+Description=Vendora stack (${role})
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/vendora
+ExecStartPre=/usr/local/bin/vendora-render-env
+ExecStart=/usr/bin/docker compose --env-file /opt/vendora/.env --env-file /opt/vendora/release.env -f /opt/vendora/compose.yml up -d --remove-orphans
+ExecStop=/usr/bin/docker compose --env-file /opt/vendora/.env --env-file /opt/vendora/release.env -f /opt/vendora/compose.yml down
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+%{ if role == "api" ~}
+
+# --- uploads backup: local -> S3 every 15 minutes (no --delete: S3 is never pruned) ---
+cat > /etc/systemd/system/vendora-uploads-backup.service <<'UNIT'
+[Unit]
+Description=Sync Vendora uploads to S3
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/aws s3 sync /opt/vendora/uploads/ s3://${ops_bucket}/uploads/ --only-show-errors
+UNIT
+cat > /etc/systemd/system/vendora-uploads-backup.timer <<'UNIT'
+[Unit]
+Description=Vendora uploads backup every 15 minutes
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=15min
+
+[Install]
+WantedBy=timers.target
+UNIT
+%{ endif ~}
+
+systemctl daemon-reload
+%{ if role == "api" ~}
+systemctl enable --now vendora-uploads-backup.timer
+%{ endif ~}
+%{ if app_autostart ~}
+systemctl enable --now vendora.service
+%{ else ~}
+# app_autostart=false: restore data first (Flyway must not run on an empty database), then start by hand.
+systemctl enable vendora.service
+%{ endif ~}

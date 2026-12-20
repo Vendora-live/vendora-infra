@@ -19,6 +19,22 @@ module "security_baseline" {
   alert_emails = var.alert_emails
 }
 
+# Runtime config + uploads bucket; survives every destroy of aws-prod.
+module "ops_bucket" {
+  source = "../../modules/ops_bucket"
+}
+
+# Passwords, JWT key and origin certificate. Generated here (not in aws-prod)
+# so a DB restored from a snapshot keeps matching passwords after destroy/apply.
+module "app_secrets" {
+  source = "../../modules/app_secrets"
+}
+
+# Cloudflare edge settings for vendora.live (SSL strict, TLS floor, AOP).
+module "cloudflare_zone" {
+  source = "../../modules/cloudflare_zone"
+}
+
 # Console view of everything Vendora owns, selected by the Project tag.
 resource "aws_resourcegroups_group" "vendora" {
   name        = "vendora"

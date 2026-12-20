@@ -26,3 +26,7 @@ provider "aws" {
     }
   }
 }
+
+# No token here on purpose: the provider reads the CLOUDFLARE_API_TOKEN
+# environment variable. Never put the token in a file.
+provider "cloudflare" {}
