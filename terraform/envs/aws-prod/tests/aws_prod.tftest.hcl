@@ -142,7 +142,7 @@ run "config_objects" {
   command = apply
 
   assert {
-    condition     = toset(keys(local.config_objects)) == toset(["config/api/compose.yml", "config/api/nginx.conf", "config/api/cloudflare-origin-pull-ca.pem", "config/api/release.env", "config/ai/compose.yml", "config/ai/release.env"])
+    condition     = toset([aws_s3_object.api_compose.key, aws_s3_object.api_nginx.key, aws_s3_object.api_origin_pull_ca.key, aws_s3_object.api_release_env.key, aws_s3_object.ai_compose.key, aws_s3_object.ai_release_env.key]) == toset(["config/api/compose.yml", "config/api/nginx.conf", "config/api/cloudflare-origin-pull-ca.pem", "config/api/release.env", "config/ai/compose.yml", "config/ai/release.env"])
     error_message = "Bootstrap copies exactly these objects."
   }
   assert {

@@ -6,16 +6,6 @@ locals {
   api_s3_write_prefixes = ["${local.ops_bucket_arn}/uploads/*"]
   ai_s3_read_prefixes   = ["${local.ops_bucket_arn}/config/ai/*"]
   ai_s3_write_prefixes  = []
-
-  # Everything the first boot copies from s3://<ops>/config/<role>/.
-  config_objects = {
-    "config/api/compose.yml"                   = aws_s3_object.api_compose
-    "config/api/nginx.conf"                    = aws_s3_object.api_nginx
-    "config/api/cloudflare-origin-pull-ca.pem" = aws_s3_object.api_origin_pull_ca
-    "config/api/release.env"                   = aws_s3_object.api_release_env
-    "config/ai/compose.yml"                    = aws_s3_object.ai_compose
-    "config/ai/release.env"                    = aws_s3_object.ai_release_env
-  }
 }
 
 # --- config objects (non-secret; secrets come from Parameter Store at service start) ---

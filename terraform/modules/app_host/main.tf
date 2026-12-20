@@ -12,6 +12,10 @@ locals {
   tags = {
     Component = var.component
   }
+  named_tags = {
+    Component = var.component
+    Name      = "vendora-${var.name}"
+  }
 
   # Prefixes (without the bucket ARN) for the s3:prefix ListBucket condition.
   s3_list_prefixes = [
@@ -147,7 +151,7 @@ resource "aws_instance" "this" {
     encrypted   = true
   }
 
-  tags = merge(local.tags, { Name = "vendora-${var.name}" })
+  tags = local.named_tags
 
   # A new AMI or user_data must not silently destroy the machine; use -replace.
   lifecycle {
@@ -164,5 +168,5 @@ resource "aws_eip" "this" {
   instance = aws_instance.this.id
   domain   = "vpc"
 
-  tags = merge(local.tags, { Name = "vendora-${var.name}" })
+  tags = local.named_tags
 }
