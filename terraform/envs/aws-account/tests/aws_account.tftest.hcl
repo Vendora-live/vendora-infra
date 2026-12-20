@@ -23,6 +23,17 @@ mock_provider "aws" {
   }
 }
 
+mock_provider "cloudflare" {
+  mock_data "cloudflare_zone" {
+    defaults = {
+      zone_id = "023e105f4ecef8ad9ca31a8372d0c353"
+    }
+  }
+}
+
+mock_provider "random" {}
+mock_provider "tls" {}
+
 variables {
   alert_emails = ["ops@example.com"]
 }
@@ -33,6 +44,9 @@ run "resource_group_queries_project_tag" {
   providers = {
     aws           = aws
     aws.us_east_1 = aws.us_east_1
+    cloudflare    = cloudflare
+    random        = random
+    tls           = tls
   }
 
   assert {
@@ -56,6 +70,9 @@ run "modules_are_wired" {
   providers = {
     aws           = aws
     aws.us_east_1 = aws.us_east_1
+    cloudflare    = cloudflare
+    random        = random
+    tls           = tls
   }
 
   assert {
@@ -69,5 +86,26 @@ run "modules_are_wired" {
   assert {
     condition     = output.alerts_topic_arn == "arn:aws:sns:us-east-1:123456789012:vendora-security-alerts"
     error_message = "The alerts topic must be exposed from the us-east-1 provider."
+  }
+}
+
+run "ops_bucket_and_secrets_wired" {
+  command = apply
+
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+    cloudflare    = cloudflare
+    random        = random
+    tls           = tls
+  }
+
+  assert {
+    condition     = output.ops_bucket_name == "vendora-ops-123456789012"
+    error_message = "The ops_bucket module must be composed into this root."
+  }
+  assert {
+    condition     = length(module.app_secrets.parameter_names) == 7
+    error_message = "The app_secrets module must be composed into this root."
   }
 }

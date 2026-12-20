@@ -1,0 +1,31 @@
+# AI machine. Run with BOTH env files (see vendora.service):
+#   docker compose --env-file /opt/vendora/.env --env-file /opt/vendora/release.env up -d
+# .env         = secrets rendered from SSM (DB_PASSWORD, OPENAI_API_KEY)
+# release.env  = non-secret values from s3://<ops>/config/ai/release.env (AI_IMAGE_TAG, DB_HOST)
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  ai-agent:
+    image: ghcr.io/vendora-live/vendora-ai:${AI_IMAGE_TAG:?set in release.env}
+    ports:
+      - "8000:8000" # security group allows only the api machine
+    environment:
+      DB_HOST: ${DB_HOST:?set in release.env}
+      DB_PORT: 5432
+      DB_NAME: vendora_db
+      DB_USER: vendora_ai
+      DB_PASSWORD: ${DB_PASSWORD:?missing in .env}
+      DB_SSLMODE: require
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?missing in .env}
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    logging: *default-logging

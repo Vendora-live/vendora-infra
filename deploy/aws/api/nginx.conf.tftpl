@@ -1,0 +1,61 @@
+# Rendered by Terraform (templatefile) -> s3://<ops>/config/api/nginx.conf -> /opt/vendora/nginx.conf
+# Origin lockdown: only TLS clients presenting a Cloudflare Authenticated Origin Pull certificate are served.
+# CA source: https://developers.cloudflare.com/ssl/static/authenticated_origin_pull_ca.pem
+# (kept in the repo as deploy/aws/api/cloudflare-origin-pull-ca.pem)
+
+server_tokens off;
+
+# Real client IP: only trust CF-Connecting-IP from Cloudflare ranges.
+%{ for cidr in cloudflare_ipv4_cidrs ~}
+set_real_ip_from ${cidr};
+%{ endfor ~}
+real_ip_header CF-Connecting-IP;
+
+# Any other host name / SNI: refuse the TLS handshake.
+server {
+    listen 443 ssl default_server;
+    ssl_reject_handshake on;
+}
+
+server {
+    listen 443 ssl;
+    server_name api.vendora.live;
+
+    ssl_certificate     /etc/nginx/certs/origin.pem;
+    ssl_certificate_key /etc/nginx/certs/origin.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers on;
+
+    ssl_client_certificate /etc/nginx/certs/cloudflare-origin-pull-ca.pem;
+    ssl_verify_client on;
+
+    # Matches spring.servlet.multipart.max-request-size=20MB
+    client_max_body_size 20m;
+
+    location = /robots.txt {
+        return 200 "User-agent: *\nDisallow: /\n";
+    }
+
+    # SSE - buffering must stay off
+    location /api/notifications/stream {
+        proxy_pass http://backend:8080/api/notifications/stream;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_http_version 1.1;
+        proxy_set_header Connection '';
+        proxy_read_timeout 3600s;
+        chunked_transfer_encoding on;
+    }
+
+    location / {
+        proxy_pass http://backend:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}
