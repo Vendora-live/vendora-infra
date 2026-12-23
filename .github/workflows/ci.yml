@@ -19,6 +19,13 @@ jobs:
       - name: Validate docker-compose.yml
         run: docker compose -f docker-compose.yml config --quiet
 
+  azure-files:
+    name: Azure nginx sidecar (forged client IP headers)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash deploy/azure/tests/run-nginx-test.sh
+
   terraform:
     name: Terraform (fmt, validate, test, tflint, trivy)
     runs-on: ubuntu-latest
@@ -32,7 +39,7 @@ jobs:
       - name: init, validate, test
         run: |
           set -e
-          for dir in terraform/bootstrap terraform/modules/network terraform/modules/budget terraform/modules/security_baseline terraform/modules/ops_bucket terraform/modules/app_secrets terraform/modules/cloudflare_zone terraform/modules/app_host terraform/modules/database deploy/aws/tests terraform/envs/aws-account terraform/envs/aws-prod; do
+          for dir in terraform/bootstrap terraform/modules/network terraform/modules/budget terraform/modules/security_baseline terraform/modules/ops_bucket terraform/modules/app_secrets terraform/modules/cloudflare_zone terraform/modules/app_host terraform/modules/database deploy/aws/tests terraform/envs/aws-account terraform/envs/aws-prod terraform/envs/azure-base terraform/envs/azure-test; do
             echo "::group::$dir"
             terraform -chdir="$dir" init -backend=false -input=false -lockfile=readonly
             # security_baseline needs an aliased provider that only a calling root
@@ -65,6 +72,9 @@ jobs:
           tflint --chdir=terraform/modules/cloudflare_zone --config="$GITHUB_WORKSPACE/terraform/modules/.tflint.hcl"
           tflint --chdir=terraform/modules/app_host --config="$GITHUB_WORKSPACE/terraform/modules/.tflint.hcl"
           tflint --chdir=terraform/modules/database --config="$GITHUB_WORKSPACE/terraform/modules/.tflint.hcl"
+          tflint --init --config="$GITHUB_WORKSPACE/terraform/envs/.tflint-azure.hcl"
+          tflint --chdir=terraform/envs/azure-base --config="$GITHUB_WORKSPACE/terraform/envs/.tflint-azure.hcl"
+          tflint --chdir=terraform/envs/azure-test --config="$GITHUB_WORKSPACE/terraform/envs/.tflint-azure.hcl"
       - name: trivy config scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
