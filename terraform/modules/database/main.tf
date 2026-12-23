@@ -67,6 +67,7 @@ resource "aws_db_instance" "this" {
   storage_type      = "gp3"
   storage_encrypted = true
 
+  db_name  = "vendora_db"
   username = "vendora_admin"
   password = var.master_password
 
