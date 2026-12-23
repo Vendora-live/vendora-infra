@@ -77,7 +77,8 @@ resource "aws_db_instance" "this" {
   publicly_accessible    = false
   multi_az               = false
 
-  backup_retention_period    = 7
+  # The AWS free plan rejects more than 1 day (FreeTierRestrictionError); raise to 7 on a paid plan.
+  backup_retention_period    = 1
   deletion_protection        = false
   skip_final_snapshot        = false
   final_snapshot_identifier  = "${local.identifier}-final-${random_id.snap.hex}"

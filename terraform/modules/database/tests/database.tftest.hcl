@@ -31,8 +31,8 @@ run "hardening" {
     error_message = "A final snapshot is mandatory."
   }
   assert {
-    condition     = aws_db_instance.this.multi_az == false && aws_db_instance.this.backup_retention_period == 7 && aws_db_instance.this.instance_class == "db.t4g.micro"
-    error_message = "Single-AZ t4g.micro with 7 days of backups."
+    condition     = aws_db_instance.this.multi_az == false && aws_db_instance.this.backup_retention_period == 1 && aws_db_instance.this.instance_class == "db.t4g.micro"
+    error_message = "Single-AZ t4g.micro with 1 day of backups (AWS free plan maximum)."
   }
   assert {
     condition     = aws_db_instance.this.username == "vendora_admin" && aws_db_instance.this.identifier == "vendora-db"
