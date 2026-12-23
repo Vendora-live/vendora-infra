@@ -39,6 +39,10 @@ run "hardening" {
     error_message = "Master user and identifier are fixed."
   }
   assert {
+    condition     = aws_db_instance.this.db_name == "vendora_db"
+    error_message = "The app database must exist before the restore connects to it."
+  }
+  assert {
     condition     = toset(aws_db_subnet_group.this.subnet_ids) == toset(var.subnet_ids)
     error_message = "DB lives in the private subnets."
   }

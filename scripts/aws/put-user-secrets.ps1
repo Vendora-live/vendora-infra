@@ -33,6 +33,8 @@ function ConvertTo-PlainText([securestring]$Secure) {
 }
 
 function Test-ParameterExists([string]$Name) {
+    # PowerShell 5.1 turns redirected native stderr into a terminating error under 'Stop'.
+    $ErrorActionPreference = 'Continue'
     & aws ssm get-parameter --name $Name --region $Region --query 'Parameter.Name' --output text 2>$null | Out-Null
     return ($LASTEXITCODE -eq 0)
 }
