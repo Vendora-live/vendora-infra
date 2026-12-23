@@ -8,7 +8,7 @@
 param(
     [Parameter(Mandatory)][string]$StorageAccount,
     [Parameter(Mandatory)][string]$DumpFile,
-    [string]$FrontendRepo = (Join-Path $PSScriptRoot '..\..\..\vendora-frontend'),
+    [string]$FrontendRepo,
     [string]$Commit = '454d23f',
     [string[]]$Images = @(
         'Black-Oversize-Hoodie.jpg', 'MacBook-Air-M3.jpg', 'Samsung-S24-Ultra.webp',
@@ -16,6 +16,8 @@ param(
     )
 )
 $ErrorActionPreference = 'Stop'
+# Not a parameter default: Windows PowerShell 5.1 leaves $PSScriptRoot empty there.
+if (-not $FrontendRepo) { $FrontendRepo = Join-Path $PSScriptRoot '..\..\..\vendora-frontend' }
 # Only the file made by make-test-dump.ps1 may leave this machine.
 if ((Split-Path $DumpFile -Leaf) -ne 'vendora_test.dump') { throw 'expected vendora_test.dump, the output of make-test-dump.ps1' }
 

@@ -1,7 +1,7 @@
 resource "azurerm_container_app_environment" "main" {
   name                               = "cae-vendora-test"
   resource_group_name                = azurerm_resource_group.main.name
-  location                           = azurerm_resource_group.main.location
+  location                           = var.apps_location
   infrastructure_subnet_id           = azurerm_subnet.apps.id
   infrastructure_resource_group_name = "rg-vendora-test-aca-infra"
   logs_destination                   = "log-analytics"
@@ -13,6 +13,12 @@ resource "azurerm_container_app_environment" "main" {
   }
 
   tags = merge(local.tags, { Component = "network" })
+
+  depends_on = [
+    azurerm_virtual_network_peering.apps_to_db,
+    azurerm_virtual_network_peering.db_to_apps,
+    azurerm_private_dns_zone_virtual_network_link.apps,
+  ]
 }
 
 resource "azurerm_container_app_environment_storage" "uploads" {

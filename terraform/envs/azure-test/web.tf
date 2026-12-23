@@ -1,7 +1,7 @@
 resource "azurerm_static_web_app" "web" {
   name                         = "stapp-vendora-test"
   resource_group_name          = azurerm_resource_group.main.name
-  location                     = "westeurope" # not offered in Frankfurt; files are served from the edge anyway
+  location                     = "eastus2" # West Europe refuses the Free Trial; files are served from the edge anyway
   sku_tier                     = "Free"
   sku_size                     = "Free"
   preview_environments_enabled = false
@@ -17,7 +17,13 @@ resource "azurerm_static_web_app_custom_domain" "web" {
   domain_name       = local.web_host
   validation_type   = "cname-delegation"
 
-  depends_on = [cloudflare_dns_record.web]
+  depends_on = [time_sleep.web_dns]
+}
+
+# Azure looks the name up at once and refuses it if DNS is not there yet.
+resource "time_sleep" "web_dns" {
+  create_duration = "90s"
+  triggers        = { target = cloudflare_dns_record.web.content }
 }
 
 # GitHub Actions signs in with a short-lived token (OIDC); no key is stored.
