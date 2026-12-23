@@ -40,6 +40,8 @@ resource "aws_db_parameter_group" "this" {
   parameter {
     name  = "rds.force_ssl"
     value = "1"
+    # 1 is already the RDS default, so AWS reports pending-reboot; anything else is a permanent diff.
+    apply_method = "pending-reboot"
   }
 
   parameter {
