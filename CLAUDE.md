@@ -27,6 +27,14 @@ postgres:16-alpine · redis:7-alpine (AOF) · ai-agent (`ghcr.io/vendora-live/ve
 - `envs/aws-prod` plan/apply need `CLOUDFLARE_API_TOKEN` in the environment (Windows user env var; never in files).
 - Tests, per directory: `terraform init -backend=false && terraform test`. Run them with no AWS credentials in the environment (test runs must use mock providers on every provider alias, `providers = { aws = aws, aws.us_east_1 = aws.us_east_1 }`, otherwise the real provider is used).
 
+## Terraform (Azure staging, until 2027-01-07)
+- Plan and runbook: `../plans/phase-6/azure-5-test.md`. `envs/azure-base` (state, Key Vault, file shares, budget; survives) -> `envs/azure-test` (everything charged by the hour). Frankfurt; `rg-vendora-base`, `rg-vendora-test`, `rg-vendora-test-aca-infra` (Azure's own, goes with the test stack).
+- Fresh `azure-test`: `deploy_apps = false` -> apply -> `az containerapp job start -n db-load -g rg-vendora-test` -> check its log -> `deploy_apps = true` -> apply. The database is not kept over a destroy.
+- Seed: `scripts/azure/make-test-dump.ps1` (local copy without personal data, refuses to write a dump if any is left) -> `upload-seed.ps1`. Secrets: `put-user-secrets.ps1`. Never upload a raw dump.
+- Staging uses its OWN Stripe sandbox: the webhook finds an order by number only, so a shared account would mark the production order with the same number as paid.
+- Tests: `terraform test` as above; `deploy/azure/tests/run-db-tests.sh <backend migrations dir>` (throwaway PostgreSQL 18, needs initdb) and `run-nginx-test.sh` (Docker).
+- Container Apps mounts ALL secrets of an app when a Secret volume is used, and rewrites `$$` / `$(X)` in plain env values: config files travel as base64 env values.
+
 ## Gotchas
 - AWS free plan: RDS `backup_retention_period` above 1 is rejected (`FreeTierRestrictionError`). A local `envs/aws-prod/terraform.tfvars` overrides defaults and makes the `restore_off_by_default` test fail locally; CI has no tfvars.
 - Windows PowerShell splits unquoted `-backend-config=backend.hcl` at the dot ("No positional arguments are expected"): always quote it, `terraform init "-backend-config=backend.hcl"`. After deleting `backend_override.tf`, `terraform output` fails until the next `init` (backend changed).

@@ -1,0 +1,8 @@
+subscription_id      = "<AZURE_SUBSCRIPTION_ID>"
+key_vault_name       = "<azure-base output>"
+data_storage_account = "<azure-base output>"
+backend_image_tag    = "<commit sha>"
+ai_image_tag         = "<commit sha>"
+
+# First apply (and after every destroy): false, run the db-load job, then true.
+deploy_apps = false

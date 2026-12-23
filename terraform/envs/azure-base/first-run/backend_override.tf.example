@@ -1,0 +1,10 @@
+# First run (the state account does not exist yet).
+# 1. Copy this file to terraform/envs/azure-base/backend_override.tf
+# 2. terraform init, plan, apply        (local state)
+# 3. Delete backend_override.tf
+# 4. Copy backend.hcl.example to backend.hcl and fill it in
+# 5. terraform init "-backend-config=backend.hcl" -migrate-state   (answer "yes")
+# 6. Rename the local terraform.tfstate to terraform.tfstate.pre-migration
+terraform {
+  backend "local" {}
+}
