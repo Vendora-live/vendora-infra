@@ -28,6 +28,7 @@ postgres:16-alpine · redis:7-alpine (AOF) · ai-agent (`ghcr.io/vendora-live/ve
 - Tests, per directory: `terraform init -backend=false && terraform test`. Run them with no AWS credentials in the environment (test runs must use mock providers on every provider alias, `providers = { aws = aws, aws.us_east_1 = aws.us_east_1 }`, otherwise the real provider is used).
 
 ## Gotchas
+- AWS free plan: RDS `backup_retention_period` above 1 is rejected (`FreeTierRestrictionError`). A local `envs/aws-prod/terraform.tfvars` overrides defaults and makes the `restore_off_by_default` test fail locally; CI has no tfvars.
 - Windows PowerShell splits unquoted `-backend-config=backend.hcl` at the dot ("No positional arguments are expected"): always quote it, `terraform init "-backend-config=backend.hcl"`. After deleting `backend_override.tf`, `terraform output` fails until the next `init` (backend changed).
 - Product images live in `./uploads/` on the host, mounted at `/app/uploads` in the backend.
 - Root `../docker-compose.yml` is a byte copy of this repo's compose file — edit here, the copy will be removed.
