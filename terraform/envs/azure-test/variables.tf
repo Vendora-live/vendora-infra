@@ -40,7 +40,13 @@ variable "deploy_apps" {
 }
 
 variable "location" {
-  description = "Azure region (Frankfurt)."
+  description = "Azure region (Sweden). The Free Trial refuses PostgreSQL in Frankfurt."
+  type        = string
+  default     = "swedencentral"
+}
+
+variable "apps_location" {
+  description = "Azure region of Container Apps (Frankfurt). Sweden had no capacity on 2026-12-23."
   type        = string
   default     = "germanywestcentral"
 }

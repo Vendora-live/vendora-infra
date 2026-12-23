@@ -32,7 +32,7 @@ data "azurerm_storage_account" "data" {
 }
 
 resource "azurerm_log_analytics_workspace" "main" {
-  name                = "log-vendora-test"
+  name                = "log-vendora-staging"
   resource_group_name = azurerm_resource_group.main.name
   location            = azurerm_resource_group.main.location
   sku                 = "PerGB2018"

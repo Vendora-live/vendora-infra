@@ -5,7 +5,7 @@
 resource "azurerm_container_app_job" "db_load" {
   name                         = "db-load"
   resource_group_name          = azurerm_resource_group.main.name
-  location                     = azurerm_resource_group.main.location
+  location                     = var.apps_location
   container_app_environment_id = azurerm_container_app_environment.main.id
   workload_profile_name        = "Consumption"
   replica_timeout_in_seconds   = 1800

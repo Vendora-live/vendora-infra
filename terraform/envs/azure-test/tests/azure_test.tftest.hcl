@@ -240,6 +240,7 @@ run "all_tagged" {
       for t in [
         azurerm_resource_group.main.tags,
         azurerm_virtual_network.main.tags,
+        azurerm_virtual_network.apps.tags,
         azurerm_network_security_group.db.tags,
         azurerm_postgresql_flexible_server.main.tags,
         azurerm_log_analytics_workspace.main.tags,
@@ -284,5 +285,56 @@ run "container_files_have_unix_line_ends" {
       ) : !endswith(e.name, "_B64") || !strcontains(base64decode(coalesce(e.value, "")), "\r")
     ])
     error_message = "Files passed to containers must not contain carriage returns"
+  }
+}
+
+# The Free Trial refuses PostgreSQL in Frankfurt and Static Web Apps in West Europe (2026-12-23).
+run "regions_open_to_the_free_trial" {
+  assert {
+    condition = alltrue([
+      azurerm_resource_group.main.location == "swedencentral",
+      azurerm_postgresql_flexible_server.main.location == "swedencentral",
+      azurerm_static_web_app.web.location == "eastus2",
+    ])
+    error_message = "Use regions that accept this subscription"
+  }
+  assert {
+    condition = alltrue([
+      azurerm_container_app_environment.main.location == "germanywestcentral",
+      azurerm_container_app_job.db_load.location == "germanywestcentral",
+      azurerm_virtual_network.apps.location == "germanywestcentral",
+    ])
+    error_message = "Apps run in Frankfurt: Sweden had no Container Apps capacity"
+  }
+}
+
+# Apps and database live in two regions: private peering, never the internet.
+run "apps_reach_the_database_privately" {
+  assert {
+    condition     = azurerm_subnet.apps.virtual_network_name == azurerm_virtual_network.apps.name && azurerm_subnet.db.virtual_network_name == azurerm_virtual_network.main.name
+    error_message = "Each subnet belongs to the network of its region"
+  }
+  assert {
+    condition = (
+      azurerm_virtual_network_peering.apps_to_db.virtual_network_name == azurerm_virtual_network.apps.name &&
+      azurerm_virtual_network_peering.db_to_apps.virtual_network_name == azurerm_virtual_network.main.name
+    )
+    error_message = "Peering must exist in both directions"
+  }
+  assert {
+    condition     = one(azurerm_virtual_network.apps.address_space) == "10.21.0.0/16" && one(azurerm_virtual_network.main.address_space) == "10.20.0.0/16"
+    error_message = "Peered networks must not overlap"
+  }
+  assert {
+    condition     = azurerm_private_dns_zone_virtual_network_link.apps.name == "vnet-vendora-test-apps"
+    error_message = "The apps network must resolve the private database name"
+  }
+}
+
+# Azure looks the name up at once; without a pause the first apply fails.
+run "domains_wait_for_dns" {
+  assert {
+    condition     = time_sleep.web_dns.create_duration == "90s" && time_sleep.api_dns[0].create_duration == "90s"
+    error_message = "Wait for DNS before binding a custom domain"
   }
 }

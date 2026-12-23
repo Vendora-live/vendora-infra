@@ -40,7 +40,17 @@ resource "azurerm_container_app_custom_domain" "api" {
     ignore_changes = [certificate_binding_type, container_app_environment_certificate_id]
   }
 
-  depends_on = [cloudflare_dns_record.api, cloudflare_dns_record.api_verify]
+  depends_on = [time_sleep.api_dns]
+}
+
+resource "time_sleep" "api_dns" {
+  count = var.deploy_apps ? 1 : 0
+
+  create_duration = "90s"
+  triggers = {
+    target = cloudflare_dns_record.api[0].content
+    verify = cloudflare_dns_record.api_verify[0].content
+  }
 }
 
 resource "azurerm_container_app_environment_managed_certificate" "api" {
