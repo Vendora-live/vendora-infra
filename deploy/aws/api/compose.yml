@@ -48,7 +48,7 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8080/api/categories"]
+      test: ["CMD-SHELL", "curl -sf 'http://localhost:8080/api/categories?pageNumber=0&pageSize=1'"]
       interval: 30s
       timeout: 10s
       retries: 5
