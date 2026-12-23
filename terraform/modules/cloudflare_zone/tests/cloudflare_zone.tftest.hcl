@@ -26,8 +26,8 @@ run "zone_settings" {
     error_message = "TLS 1.3 must be on."
   }
   assert {
-    condition     = length(cloudflare_zone_setting.this) == 4
-    error_message = "Exactly the four edge settings are managed."
+    condition     = length(cloudflare_zone_setting.this) == 5
+    error_message = "Exactly the five edge settings are managed."
   }
 }
 
@@ -44,8 +44,8 @@ run "authenticated_origin_pulls_enabled" {
   command = apply
 
   assert {
-    condition     = cloudflare_authenticated_origin_pulls_settings.this.enabled == true
-    error_message = "Zone-level Authenticated Origin Pulls must be enabled."
+    condition     = cloudflare_zone_setting.this["tls_client_auth"].value == "on" && cloudflare_authenticated_origin_pulls_settings.this.enabled == false
+    error_message = "Global Authenticated Origin Pulls must be on, the zone-level (own certificate) mode off."
   }
 }
 

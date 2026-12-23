@@ -16,6 +16,9 @@ locals {
     always_use_https = "on"
     min_tls_version  = "1.2"
     tls_1_3          = "on"
+    # Global Authenticated Origin Pulls: Cloudflare presents its shared client
+    # certificate to the origin, nginx (ssl_verify_client on) rejects anyone else.
+    tls_client_auth = "on"
   }
 }
 
@@ -27,9 +30,9 @@ resource "cloudflare_zone_setting" "this" {
   value      = each.value
 }
 
-# Zone-level Authenticated Origin Pulls: Cloudflare presents its client
-# certificate to the origin, nginx (ssl_verify_client on) rejects anyone else.
+# Zone-level Authenticated Origin Pulls only works with a certificate we upload
+# ourselves; we use the global mode (tls_client_auth above), so this stays off.
 resource "cloudflare_authenticated_origin_pulls_settings" "this" {
   zone_id = local.zone_id
-  enabled = true
+  enabled = false
 }
