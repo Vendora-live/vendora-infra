@@ -32,7 +32,8 @@ BEGIN
     SELECT tablename FROM pg_tables
      WHERE schemaname = 'public'
        AND tablename NOT IN ('refresh_tokens', 'verification_tokens', 'recovery_codes',
-                             'flyway_schema_history', 'users', 'payments')
+                             'flyway_schema_history', 'users', 'payments',
+                             'event_publication', 'payment_pages')
   LOOP
     EXECUTE format('GRANT SELECT ON public.%I TO vendora_ai', t.tablename);
   END LOOP;
@@ -42,7 +43,8 @@ BEGIN
     SELECT tablename FROM pg_tables
      WHERE schemaname = 'public'
        AND tablename IN ('refresh_tokens', 'verification_tokens', 'recovery_codes',
-                         'flyway_schema_history', 'users', 'payments')
+                         'flyway_schema_history', 'users', 'payments',
+                         'event_publication', 'payment_pages')
   LOOP
     EXECUTE format('REVOKE ALL ON public.%I FROM vendora_ai', t.tablename);
   END LOOP;

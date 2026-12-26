@@ -75,6 +75,8 @@ resource "azurerm_container_app" "backend" {
           STRIPE_WEBHOOK_SECRET_KEY = "api-stripe-webhook-secret-key"
           GOOGLE_CLIENT_ID          = "api-google-client-id"
           GOOGLE_CLIENT_SECRET      = "api-google-client-secret"
+          IYZICO_API_KEY            = "api-iyzico-api-key"
+          IYZICO_SECRET_KEY         = "api-iyzico-secret-key"
         }
 
         content {

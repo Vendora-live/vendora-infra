@@ -1,10 +1,11 @@
 <#
 .SYNOPSIS
-  Prompts for the 6 user-managed staging secrets and stores them in Azure Key Vault.
+  Prompts for the 8 user-managed staging secrets and stores them in Azure Key Vault.
 .DESCRIPTION
   Values are read hidden and handed to the Azure CLI through a file in a private temporary directory, which is
   overwritten and deleted right after each call. Nothing is printed or placed on a command line.
   Stripe: use the keys of the separate "Vendora Staging" sandbox, never the ones production uses.
+  iyzico: sandbox keys only.
   Press Enter on a prompt to skip that secret. A running app reads a new value after a restart of its revision.
 .EXAMPLE
   .\put-user-secrets.ps1 -KeyVaultName kv-vendora-abc123 -SkipExisting
@@ -22,6 +23,8 @@ $names = @(
     'api-stripe-webhook-secret-key',
     'api-google-client-id',
     'api-google-client-secret',
+    'api-iyzico-api-key',
+    'api-iyzico-secret-key',
     'ai-openai-api-key'
 )
 
