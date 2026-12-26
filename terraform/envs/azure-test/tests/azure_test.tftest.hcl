@@ -156,6 +156,23 @@ run "secrets_per_identity" {
   }
 }
 
+run "backend_offers_iyzico" {
+  assert {
+    condition = {
+      for e in azurerm_container_app.backend[0].template[0].container[0].env : e.name => e.secret_name
+      if startswith(e.name, "IYZICO_")
+      } == {
+      IYZICO_API_KEY    = "api-iyzico-api-key"
+      IYZICO_SECRET_KEY = "api-iyzico-secret-key"
+    }
+    error_message = "iyzico keys come from Key Vault; IYZICO_BASE_URL stays unset so staging only knows the sandbox"
+  }
+  assert {
+    condition     = length(setsubtract(["api-iyzico-api-key", "api-iyzico-secret-key"], local.identity_secrets["api"])) == 0
+    error_message = "The backend identity must be able to read the iyzico keys"
+  }
+}
+
 run "load_job_is_careful" {
   assert {
     condition     = azurerm_container_app_job.db_load.replica_retry_limit == 0 && length(azurerm_container_app_job.db_load.manual_trigger_config) == 1

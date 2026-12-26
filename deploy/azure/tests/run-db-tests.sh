@@ -58,6 +58,7 @@ ok "load without a dump fails" 1 "$(DUMP_FILE=/nope load)"
 ok "first load works" 0 "$(load)"; tail -12 "$work/out"
 ok "tables belong to the app role" "vendora_app" "$(q vendora_db "SELECT DISTINCT tableowner FROM pg_tables WHERE schemaname = 'public'")"
 ok "ai role cannot read password hashes" "f t" "$(q vendora_db "SELECT CASE WHEN has_column_privilege('vendora_ai','users','password_hash','SELECT') THEN 't' ELSE 'f' END || ' ' || CASE WHEN has_table_privilege('vendora_ai','products','SELECT') THEN 't' ELSE 'f' END")"
+ok "ai role cannot read events or payment pages" "0" "$(q vendora_db "SELECT count(*) FROM pg_tables WHERE tablename IN ('event_publication', 'payment_pages') AND has_table_privilege('vendora_ai', 'public.' || tablename, 'SELECT')")"
 ok "second load refuses" 1 "$(load)"; tail -1 "$work/out"
 ok "data untouched" "5" "$(q vendora_db "SELECT count(*) FROM users")"
 

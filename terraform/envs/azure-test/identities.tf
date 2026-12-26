@@ -5,6 +5,7 @@ locals {
       "api-db-pass", "api-redis-password", "api-jwt-secret", "api-mail-api-key",
       "api-stripe-secret-key", "api-stripe-webhook-secret-key",
       "api-google-client-id", "api-google-client-secret",
+      "api-iyzico-api-key", "api-iyzico-secret-key",
     ]
     ai        = ["ai-db-password", "ai-openai-api-key"]
     redis     = ["api-redis-password"]
