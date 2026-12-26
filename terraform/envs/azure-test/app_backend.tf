@@ -77,6 +77,7 @@ resource "azurerm_container_app" "backend" {
           GOOGLE_CLIENT_SECRET      = "api-google-client-secret"
           IYZICO_API_KEY            = "api-iyzico-api-key"
           IYZICO_SECRET_KEY         = "api-iyzico-secret-key"
+          FIREBASE_CREDENTIALS      = "api-firebase-credentials"
         }
 
         content {

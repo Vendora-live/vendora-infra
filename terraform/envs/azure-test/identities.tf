@@ -6,6 +6,7 @@ locals {
       "api-stripe-secret-key", "api-stripe-webhook-secret-key",
       "api-google-client-id", "api-google-client-secret",
       "api-iyzico-api-key", "api-iyzico-secret-key",
+      "api-firebase-credentials",
     ]
     ai        = ["ai-db-password", "ai-openai-api-key"]
     redis     = ["api-redis-password"]

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Prompts for the 8 user-managed staging secrets and stores them in Azure Key Vault.
+  Prompts for the 9 user-managed staging secrets and stores them in Azure Key Vault.
 .DESCRIPTION
   Values are read hidden and handed to the Azure CLI through a file in a private temporary directory, which is
   overwritten and deleted right after each call. Nothing is printed or placed on a command line.
@@ -25,6 +25,7 @@ $names = @(
     'api-google-client-secret',
     'api-iyzico-api-key',
     'api-iyzico-secret-key',
+    'api-firebase-credentials',
     'ai-openai-api-key'
 )
 
@@ -32,6 +33,15 @@ function ConvertTo-PlainText([securestring]$Secure) {
     $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($Secure)
     try { [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) }
     finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
+}
+
+# The service account file is long and has line breaks: ask for its path, store it as one line.
+function Read-FirebaseKey([string]$Name) {
+    $path = (Read-Host -Prompt "Path of the Firebase service account JSON for $Name (Enter = skip)").Trim().Trim('"')
+    if (-not $path) { return '' }
+    $json = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $path).ProviderPath)
+    if (($json | ConvertFrom-Json).type -ne 'service_account') { throw 'not a Firebase service account file' }
+    return 'base64:' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($json))
 }
 
 $existing = & az keyvault secret list --vault-name $KeyVaultName --query '[].name' -o tsv
@@ -45,10 +55,9 @@ try {
         if ($SkipExisting -and ($existing -contains $name)) { Write-Host "skip   $name (already exists)"; continue }
         if (-not $PSCmdlet.ShouldProcess($name, 'prompt and store')) { continue }
 
-        $secure = Read-Host -Prompt "Value for $name (Enter = skip)" -AsSecureString
-        if ($secure.Length -eq 0) { Write-Host "skip   $name (empty)"; continue }
-
-        $plain = (ConvertTo-PlainText $secure).Trim()
+        if ($name -eq 'api-firebase-credentials') { $plain = Read-FirebaseKey $name }
+        else { $plain = (ConvertTo-PlainText (Read-Host -Prompt "Value for $name (Enter = skip)" -AsSecureString)).Trim() }
+        if (-not $plain) { Write-Host "skip   $name (empty)"; continue }
         if ($plain -match '^(sk|rk)_live_') { throw 'live Stripe key refused: staging only takes test keys' }
         $file = Join-Path $dir 'v'
         try {

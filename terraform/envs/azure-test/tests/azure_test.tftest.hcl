@@ -173,6 +173,15 @@ run "backend_offers_iyzico" {
   }
 }
 
+run "backend_sends_push" {
+  assert {
+    condition = one([
+      for e in azurerm_container_app.backend[0].template[0].container[0].env : e.secret_name if e.name == "FIREBASE_CREDENTIALS"
+    ]) == "api-firebase-credentials" && contains(local.identity_secrets["api"], "api-firebase-credentials")
+    error_message = "The Firebase service account comes from Key Vault"
+  }
+}
+
 run "load_job_is_careful" {
   assert {
     condition     = azurerm_container_app_job.db_load.replica_retry_limit == 0 && length(azurerm_container_app_job.db_load.manual_trigger_config) == 1

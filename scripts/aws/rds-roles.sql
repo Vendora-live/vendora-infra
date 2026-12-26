@@ -33,7 +33,7 @@ BEGIN
      WHERE schemaname = 'public'
        AND tablename NOT IN ('refresh_tokens', 'verification_tokens', 'recovery_codes',
                              'flyway_schema_history', 'users', 'payments',
-                             'event_publication', 'payment_pages')
+                             'event_publication', 'payment_pages', 'notifications', 'push_devices')
   LOOP
     EXECUTE format('GRANT SELECT ON public.%I TO vendora_ai', t.tablename);
   END LOOP;
@@ -44,7 +44,7 @@ BEGIN
      WHERE schemaname = 'public'
        AND tablename IN ('refresh_tokens', 'verification_tokens', 'recovery_codes',
                          'flyway_schema_history', 'users', 'payments',
-                         'event_publication', 'payment_pages')
+                         'event_publication', 'payment_pages', 'notifications', 'push_devices')
   LOOP
     EXECUTE format('REVOKE ALL ON public.%I FROM vendora_ai', t.tablename);
   END LOOP;

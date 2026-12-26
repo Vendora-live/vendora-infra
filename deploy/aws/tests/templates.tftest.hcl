@@ -92,3 +92,21 @@ run "bootstrap_ai_role" {
     error_message = "ai role must read only its own SSM path."
   }
 }
+
+# Without a key the backend simply does not offer the feature, so a missing
+# parameter must not stop the stack (":-", not ":?").
+run "optional_backend_keys" {
+  command = plan
+
+  assert {
+    condition = {
+      for k, v in output.backend_environment : k => v
+      if contains(["IYZICO_API_KEY", "IYZICO_SECRET_KEY", "FIREBASE_CREDENTIALS"], k)
+      } == {
+      IYZICO_API_KEY       = "$${IYZICO_API_KEY:-}"
+      IYZICO_SECRET_KEY    = "$${IYZICO_SECRET_KEY:-}"
+      FIREBASE_CREDENTIALS = "$${FIREBASE_CREDENTIALS:-}"
+    }
+    error_message = "iyzico and Firebase keys are passed on and stay optional"
+  }
+}

@@ -37,3 +37,7 @@ output "nginx_conf" {
 output "bootstrap" {
   value = local.bootstrap
 }
+
+output "backend_environment" {
+  value = yamldecode(file("${path.module}/../api/compose.yml")).services.backend.environment
+}
