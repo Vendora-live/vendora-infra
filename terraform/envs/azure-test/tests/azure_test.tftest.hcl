@@ -182,6 +182,33 @@ run "backend_sends_push" {
   }
 }
 
+run "mail_footer_is_optional" {
+  assert {
+    condition = length([
+      for e in azurerm_container_app.backend[0].template[0].container[0].env : e.name if contains(["MAIL_INSTAGRAM_URL", "MAIL_CONTACT_ADDRESS"], e.name)
+    ]) == 0
+    error_message = "Without a value the footer lines are not set at all"
+  }
+}
+
+run "mail_footer_is_passed_on" {
+  variables {
+    mail_instagram_url   = "https://www.instagram.com/example"
+    mail_contact_address = "help@example.com"
+  }
+
+  assert {
+    condition = {
+      for e in azurerm_container_app.backend[0].template[0].container[0].env : e.name => e.value
+      if contains(["MAIL_INSTAGRAM_URL", "MAIL_CONTACT_ADDRESS"], e.name)
+      } == {
+      MAIL_INSTAGRAM_URL   = "https://www.instagram.com/example"
+      MAIL_CONTACT_ADDRESS = "help@example.com"
+    }
+    error_message = "The mail footer values must reach the backend"
+  }
+}
+
 run "load_job_is_careful" {
   assert {
     condition     = azurerm_container_app_job.db_load.replica_retry_limit == 0 && length(azurerm_container_app_job.db_load.manual_trigger_config) == 1

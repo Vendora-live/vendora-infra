@@ -39,6 +39,9 @@ services:
       IYZICO_API_KEY: ${IYZICO_API_KEY:-}
       IYZICO_SECRET_KEY: ${IYZICO_SECRET_KEY:-}
       FIREBASE_CREDENTIALS: ${FIREBASE_CREDENTIALS:-}
+      # Footer of the mails, from release.env; empty = not shown.
+      MAIL_INSTAGRAM_URL: ${MAIL_INSTAGRAM_URL:-}
+      MAIL_CONTACT_ADDRESS: ${MAIL_CONTACT_ADDRESS:-}
       AI_AGENT_URL: http://${AI_PRIVATE_IP:?set in release.env}:8000/chat
       APP_CORS_ALLOWED_ORIGINS: https://vendora.live
       APP_FRONTEND_URL: https://vendora.live

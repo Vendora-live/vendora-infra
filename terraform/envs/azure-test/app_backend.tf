@@ -66,6 +66,18 @@ resource "azurerm_container_app" "backend" {
       }
 
       dynamic "env" {
+        for_each = { for k, v in {
+          MAIL_INSTAGRAM_URL   = var.mail_instagram_url
+          MAIL_CONTACT_ADDRESS = var.mail_contact_address
+        } : k => v if v != "" }
+
+        content {
+          name  = env.key
+          value = env.value
+        }
+      }
+
+      dynamic "env" {
         for_each = {
           DB_PASS                   = "api-db-pass"
           REDIS_PASSWORD            = "api-redis-password"

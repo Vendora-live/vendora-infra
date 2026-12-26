@@ -44,6 +44,8 @@ resource "aws_s3_object" "api_release_env" {
     BACKEND_IMAGE_TAG=${var.backend_image_tag}
     DB_HOST=${module.database.address}
     AI_PRIVATE_IP=${module.ai.private_ip}
+    MAIL_INSTAGRAM_URL=${var.mail_instagram_url}
+    MAIL_CONTACT_ADDRESS=${var.mail_contact_address}
   EOT
 
   tags = { Component = "api" }

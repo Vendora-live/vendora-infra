@@ -41,3 +41,15 @@ variable "domain" {
   type        = string
   default     = "vendora.live"
 }
+
+variable "mail_instagram_url" {
+  description = "Instagram page in the footer of every mail. Empty = not shown."
+  type        = string
+  default     = ""
+}
+
+variable "mail_contact_address" {
+  description = "Contact address in the footer of every mail. Empty = not shown."
+  type        = string
+  default     = ""
+}

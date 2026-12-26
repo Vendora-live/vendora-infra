@@ -138,6 +138,20 @@ run "iam_scopes" {
   }
 }
 
+run "mail_footer_is_passed_on" {
+  command = apply
+
+  variables {
+    mail_instagram_url   = "https://www.instagram.com/example"
+    mail_contact_address = "help@example.com"
+  }
+
+  assert {
+    condition     = length(setsubtract(["MAIL_INSTAGRAM_URL=https://www.instagram.com/example", "MAIL_CONTACT_ADDRESS=help@example.com"], split("\n", replace(aws_s3_object.api_release_env.content, "\r\n", "\n")))) == 0
+    error_message = "The mail footer values must reach the backend host."
+  }
+}
+
 run "config_objects" {
   command = apply
 

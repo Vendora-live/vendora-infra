@@ -101,12 +101,14 @@ run "optional_backend_keys" {
   assert {
     condition = {
       for k, v in output.backend_environment : k => v
-      if contains(["IYZICO_API_KEY", "IYZICO_SECRET_KEY", "FIREBASE_CREDENTIALS"], k)
+      if contains(["IYZICO_API_KEY", "IYZICO_SECRET_KEY", "FIREBASE_CREDENTIALS", "MAIL_INSTAGRAM_URL", "MAIL_CONTACT_ADDRESS"], k)
       } == {
       IYZICO_API_KEY       = "$${IYZICO_API_KEY:-}"
       IYZICO_SECRET_KEY    = "$${IYZICO_SECRET_KEY:-}"
       FIREBASE_CREDENTIALS = "$${FIREBASE_CREDENTIALS:-}"
+      MAIL_INSTAGRAM_URL   = "$${MAIL_INSTAGRAM_URL:-}"
+      MAIL_CONTACT_ADDRESS = "$${MAIL_CONTACT_ADDRESS:-}"
     }
-    error_message = "iyzico and Firebase keys are passed on and stay optional"
+    error_message = "iyzico and Firebase keys and the mail footer are passed on and stay optional"
   }
 }
